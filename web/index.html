@@ -130,7 +130,7 @@
     <p class="eyebrow">WHO Child Growth Standards · Growth Reference 2007</p>
     <h1 aria-label="PediGrowth. Every child, on the world's curve."><span class="w"><span>PediGrowth.</span></span><br><span class="w"><span style="animation-delay:.12s">Every child,</span></span> <span class="w"><span style="animation-delay:.24s"><em>on the world’s curve.</em></span></span></h1>
     <p class="lede">WHO z-scores, percentiles and growth curves from birth to 19 years, in seconds. Results match WHO’s own software exactly. Nothing you enter leaves this device.</p>
-    <div class="trust"><span>Birth to 19 years</span><span>5 WHO indicators</span><span>Validated against WHO</span><span>Corrected age for preterm infants</span></div>
+    <div class="trust"><span>Birth to 19 years</span><span>5 WHO indicators</span><span>Validated against WHO</span><span>Corrected age for preterm infants</span><span>IAP 2015 charts for Indian children</span></div>
   </div>
 </header>
 
@@ -177,6 +177,7 @@
     <section class="panel reveal" aria-live="polite" aria-label="Results">
       <h2>Assessment</h2>
       <p class="sub" id="ageline">Waiting for age and at least one measurement.</p>
+      <div id="refbox" hidden style="margin:-6px 0 18px"><span class="lbl" style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px" id="refl">Reference for 5 to 18 years</span><div class="seg" role="radiogroup" aria-labelledby="refl"><input type="radio" name="ref" id="r1" value="iap" checked><label for="r1">IAP 2015 · India</label><input type="radio" name="ref" id="r2" value="who"><label for="r2">WHO 2007</label></div></div>
       <div class="cards" id="cards"><p class="empty">Results will appear here.</p></div>
       <div class="chartbox">
         <div class="tabs" role="tablist" id="tabs"></div>
@@ -192,6 +193,7 @@
   <section class="notes reveal" aria-label="Method">
     <div><h3>Exactly WHO’s method</h3><p>Uses WHO’s official LMS tables and the same rules as WHO’s Anthro software: restricted z-scores beyond ±3 SD for weight-based indicators, ±0.7 cm length and height standardisation, and interpolation between table rows. Checked against WHO’s 2,101 published reference z-scores with zero differences.</p></div>
     <div><h3>WHO cut-offs</h3><p>Under 5: stunting and wasting below −2 SD (severe below −3); for weight-for-length and BMI, above +1 is a possible risk of overweight, above +2 overweight and above +3 obese. Ages 5 to 19: BMI-for-age above +1 SD is overweight and above +2 SD obesity.</p></div>
+    <div><h3>IAP 2015 for Indian children</h3><p>From 5 to 18 years you can switch to the Indian Academy of Pediatrics 2015 charts. Percentiles are read straight from IAP’s published tables, reproducing all 1,134 published values exactly. Overweight and obesity use IAP’s adult-equivalent 23 and 27 BMI lines; thinness is below the 3rd centile.</p></div>
     <div><h3>Private by design</h3><p>All calculations run in your browser. No name, no server, no tracking. Saved visits stay in this browser only and can be removed at any time.</p></div>
   </section>
 </main>
@@ -201,21 +203,30 @@
 <footer>
   <div class="wrap">
     <strong>For use by health professionals.</strong> A growth assessment aid, not a diagnosis. Interpret results alongside clinical examination, growth trajectory and measurement quality.<br><br>
-    Data: WHO Child Growth Standards (2006) and WHO Growth Reference 2007, from WHO’s anthro and anthroplus packages. Source: <a href="https://github.com/Hassansyed21/pedigrowth">github.com/Hassansyed21/pedigrowth</a> · Built by <a href="https://syedkhawajahassan.hsyed6712.workers.dev">Syed Khawaja Hassan</a>
+    Data: WHO Child Growth Standards (2006) and WHO Growth Reference 2007, from WHO’s anthro and anthroplus packages; IAP 2015 growth charts for 5 to 18 year old Indian children (Khadilkar et al., Indian Pediatrics 2015;52:47-55). Source: <a href="https://github.com/Hassansyed21/pedigrowth">github.com/Hassansyed21/pedigrowth</a> · Built by <a href="https://syedkhawajahassan.hsyed6712.workers.dev">Syed Khawaja Hassan</a>
   </div>
 </footer>
 
 <script src="growth.js"></script>
+<script src="iap.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NAMES = { wfa: 'Weight-for-age', lhfa: 'Length/height-for-age', wflh: 'Weight-for-length', bfa: 'BMI-for-age', hcfa: 'Head circumference' };
   const UNITS = { wfa: 'kg', lhfa: 'cm', bfa: 'kg/m²', hcfa: 'cm' };
-  let W = null, tab = 'wfa', ageMode = 'dob', visits = [];
+  let W = null, I = null, ref = 'iap', tab = 'wfa', ageMode = 'dob', visits = [];
+  try { ref = localStorage.getItem('pedigrowth.ref') || 'iap'; } catch (e) {}
   try { visits = JSON.parse(localStorage.getItem('pedigrowth.visits') || '[]'); } catch (e) { visits = []; }
   const today = new Date(); $('dov').value = today.toISOString().slice(0, 10);
 
   fetch('who.json').then(r => r.json()).then(d => { W = d; update(); }).catch(() => { $('ageline').textContent = 'Could not load WHO tables. Please refresh.'; });
+  fetch('iap2015.json').then(r => r.json()).then(d => { I = d; update(); }).catch(() => {});
+  // IAP 2015 covers 5.0 to 18.0 years; IAP recommends WHO standards below 5 years
+  const iapEligible = p => I && p && p.ageDays / 30.4375 >= 60 && p.ageDays / 30.4375 <= 216;
+  const assessAny = p => (ref === 'iap' && iapEligible(p) ? IAP.assess(I, p) : Growth.assess(W, p));
+  const interpretAny = (k, r, a) => (a.band === 'iap' ? IAP.interpret(k, r) : Growth.interpret(k, r.z, a.band));
+  const pctAny = r => (r.pct !== undefined ? r.pct : Growth.pct(r.z));
+  document.addEventListener('change', e => { if (e.target.name === 'ref') { ref = e.target.value; try { localStorage.setItem('pedigrowth.ref', ref); } catch (x) {} lastKey = ''; update(); } });
 
   $('useage').onclick = () => { ageMode = ageMode === 'dob' ? 'age' : 'dob'; $('agefields').hidden = ageMode !== 'age'; $('useage').textContent = ageMode === 'age' ? 'use date of birth instead' : 'enter age instead'; update(); };
   const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : null; };
@@ -250,21 +261,22 @@
     if (!W) return;
     const p = current();
     if (!p) { $('ageline').textContent = 'Waiting for age and at least one measurement.'; $('cards').innerHTML = '<p class="empty">Results will appear here.</p>'; drawChart(null, null); return; }
-    const a = Growth.assess(W, p);
+    $('refbox').hidden = !iapEligible(p); if (iapEligible(p)) document.getElementById(ref === 'iap' ? 'r1' : 'r2').checked = true;
+    const a = assessAny(p);
     let line = `Age ${fmtAge(p.chrono)}`;
     if (p.corrected) line += ` · corrected ${fmtAge(p.ageDays)} (born at ${num('ga')} weeks)`;
-    line += a.band === 'standards' ? ' · WHO Child Growth Standards' : a.band === 'reference' ? ' · WHO Growth Reference 2007' : ' · above 19 years: use adult BMI';
+    line += a.band === 'iap' ? ' · IAP 2015 growth charts for Indian children' : a.band === 'standards' ? ' · WHO Child Growth Standards' : a.band === 'reference' ? ' · WHO Growth Reference 2007' : ' · above 19 years: use adult BMI';
     if (a.lenheiStd && p.lenhei && Math.abs(a.lenheiStd - p.lenhei) > 0.01) line += ` · ${p.measured === 'h' ? 'height' : 'length'} standardised to ${a.lenheiStd.toFixed(1)} cm`;
     $('ageline').textContent = line;
     $('agebox').firstChild.textContent = ageMode === 'dob' ? (p ? `Age: ${fmtAge(p.chrono)}. Or ` : 'Enter date of birth, or ') : 'Using age. Or ';
     const keys = ['wfa', 'lhfa', 'wflh', 'bfa', 'hcfa'].filter(k => a.results[k]);
     if (!keys.length) { $('cards').innerHTML = `<p class="empty">${a.band === 'adult' ? 'WHO references end at 19 years.' : 'Add weight, length/height or head circumference.'}</p>`; }
     else $('cards').innerHTML = keys.map((k, i) => {
-      const r = a.results[k], it = Growth.interpret(k, r.z, a.band), pc = Growth.pct(r.z);
-      const name = k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k];
+      const r = a.results[k], it = interpretAny(k, r, a), pc = pctAny(r);
+      const name = a.band === 'iap' ? { wfa: 'Weight-for-age', lhfa: 'Height-for-age', bfa: 'BMI-for-age' }[k] + ' · IAP' : k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k];
       const pos = Math.max(0, Math.min(100, (r.z + 4) / 8 * 100));
       const pcs = pc < 0.1 ? 'Below the 0.1st' : pc > 99.9 ? 'Above the 99.9th' : ordinal(pc < 1 || pc > 99 ? pc.toFixed(1) : String(Math.round(pc)));
-      return `<article class="card" style="animation-delay:${reduce ? 0 : i * 80}ms"><h3>${name}</h3><div class="z">${r.z > 0 ? '+' : ''}${r.z.toFixed(2)}<small>z-score</small></div><p class="pc">${pcs} percentile</p><div class="scale" aria-hidden="true"><i data-pos="${pos}"></i></div>${it ? `<span class="tag t-${it.tone}">${it.text}</span>` : ''}</article>`;
+      return `<article class="card" style="animation-delay:${reduce ? 0 : i * 80}ms"><h3>${name}</h3><div class="z">${r.z > 0 ? '+' : ''}${r.z.toFixed(2)}<small>${a.band === 'iap' ? 'SD score' : 'z-score'}</small></div><p class="pc">${pcs} percentile</p><div class="scale" aria-hidden="true"><i data-pos="${pos}"></i></div>${it ? `<span class="tag t-${it.tone}">${it.text}</span>` : ''}</article>`;
     }).join('');
     requestAnimationFrame(() => document.querySelectorAll('.scale i').forEach(el => el.style.left = el.dataset.pos + '%'));
     // tabs
@@ -279,32 +291,38 @@
   function drawChart(p, a) {
     const svg = $('chart');
     if (!p || !a || a.band === 'adult') { svg.innerHTML = '<text x="320" y="190" text-anchor="middle" class="lab">The growth chart appears once age is entered</text>'; lastKey = ''; return; }
-    const band = a.band, zs = [-3, -2, 0, 2, 3];
-    let pts = Growth.curve(W, tab, band, p.sex, zs);
+    const band = a.band;
+    let spec;
+    if (band === 'iap') spec = IAP.curve(I, tab, p.sex);
+    else { const zs = [-3, -2, 0, 2, 3]; spec = { pts: Growth.curve(W, tab, band, p.sex, zs), labels: ['−3 SD', '−2 SD', 'median', '+2 SD', '+3 SD'], show: [0, 1, 2, 3, 4], mid: 2, band: [1, 3], edge: [0, 4] }; }
+    const pts = spec.pts;
     if (!pts.length) { svg.innerHTML = ''; return; }
     const X0 = pts[0].x, X1 = pts[pts.length - 1].x;
-    let ymin = Infinity, ymax = -Infinity; pts.forEach(q => { ymin = Math.min(ymin, q.v[0]); ymax = Math.max(ymax, q.v[4]); });
+    let ymin = Infinity, ymax = -Infinity; pts.forEach(q => { ymin = Math.min(ymin, q.v[spec.show[0]]); ymax = Math.max(ymax, q.v[spec.show[spec.show.length - 1]]); });
     // include the child's values
     const series = visits.filter(v => v.sex === p.sex).concat([{ ...p, now: true }]).map(v => {
-      const r = Growth.assess(W, v); const val = tab === 'bfa' ? r.bmi : tab === 'wfa' ? v.weight : tab === 'lhfa' ? r.lenheiStd : v.headc;
+      const r = assessAny(v) || Growth.assess(W, v); const val = tab === 'bfa' ? r.bmi : tab === 'wfa' ? v.weight : tab === 'lhfa' ? r.lenheiStd : v.headc;
       return { x: v.ageDays / 30.4375, y: val, now: !!v.now, band: r.band };
     }).filter(s => s.y > 0 && s.band === band && s.x >= X0 && s.x <= X1).sort((a, b) => a.x - b.x);
     series.forEach(s => { ymin = Math.min(ymin, s.y); ymax = Math.max(ymax, s.y); });
     const pad = (ymax - ymin) * .06; ymin -= pad; ymax += pad;
-    const L = 46, R = 70, T = 14, B = 34, w = 640, h = 380;
+    const L = 46, R = band === 'iap' && tab === 'bfa' ? 96 : 70, T = 14, B = 34, w = 640, h = 380;
     const sx = x => L + (x - X0) / (X1 - X0) * (w - L - R), sy = y => h - B - (y - ymin) / (ymax - ymin) * (h - T - B);
-    const key = `${tab}|${band}|${p.sex}`, animate = key !== lastKey && !reduce; lastKey = key;
+    const key = `${tab}|${band}|${p.sex}|${ref}`, animate = key !== lastKey && !reduce; lastKey = key;
     const path = i => pts.map((q, j) => `${j ? 'L' : 'M'}${sx(q.x).toFixed(1)} ${sy(q.v[i]).toFixed(1)}`).join('');
-    const bandPath = pts.map((q, j) => `${j ? 'L' : 'M'}${sx(q.x).toFixed(1)} ${sy(q.v[1]).toFixed(1)}`).join('') + pts.slice().reverse().map(q => `L${sx(q.x).toFixed(1)} ${sy(q.v[3]).toFixed(1)}`).join('') + 'Z';
+    const bandPath = pts.map((q, j) => `${j ? 'L' : 'M'}${sx(q.x).toFixed(1)} ${sy(q.v[spec.band[0]]).toFixed(1)}`).join('') + pts.slice().reverse().map(q => `L${sx(q.x).toFixed(1)} ${sy(q.v[spec.band[1]]).toFixed(1)}`).join('') + 'Z';
     let g = `<path class="band" d="${bandPath}"/>`;
     // axes
     const yStep = (ymax - ymin) > 60 ? 20 : (ymax - ymin) > 25 ? 10 : (ymax - ymin) > 10 ? 2 : 1;
     for (let y = Math.ceil(ymin / yStep) * yStep; y <= ymax; y += yStep) g += `<line class="ax" x1="${L}" x2="${w - R}" y1="${sy(y)}" y2="${sy(y)}"/><text x="${L - 8}" y="${sy(y) + 4}" text-anchor="end">${y}</text>`;
     const xStep = (X1 - X0) > 100 ? 24 : 6;
     for (let x = Math.ceil(X0 / xStep) * xStep; x <= X1; x += xStep) g += `<text x="${sx(x)}" y="${h - 12}" text-anchor="middle">${x % 12 === 0 ? x / 12 + ' y' : x + ' mo'}</text>`;
-    zs.forEach((z, i) => {
-      g += `<path class="c ${z === 0 ? 'mid' : Math.abs(z) === 3 ? 'edge' : ''} ${animate ? 'draw' : ''}" style="animation-delay:${i * 120}ms" d="${path(i)}"/>`;
-      g += `<text class="lab" x="${w - R + 6}" y="${sy(pts[pts.length - 1].v[i]) + 4}">${z === 0 ? 'median' : (z > 0 ? '+' : '−') + Math.abs(z) + ' SD'}</text>`;
+    let lastLabelY = -99;
+    spec.show.forEach((i, n) => {
+      const isEdge = spec.edge ? spec.edge.includes(i) : (i === spec.show[0] || i === spec.show[spec.show.length - 1]);
+      g += `<path class="c ${i === spec.mid ? 'mid' : isEdge ? 'edge' : ''} ${animate ? 'draw' : ''}" style="animation-delay:${n * 120}ms" d="${path(i)}"/>`;
+      let ly = sy(pts[pts.length - 1].v[i]) + 4; if (Math.abs(ly - lastLabelY) < 12) ly = lastLabelY - 12; lastLabelY = ly;
+      g += `<text class="lab" x="${w - R + 6}" y="${ly}">${spec.labels[i]}</text>`;
     });
     if (series.length > 1) g += `<path class="traj" d="${series.map((s, j) => `${j ? 'L' : 'M'}${sx(s.x)} ${sy(s.y)}`).join('')}"/>`;
     series.forEach(s => g += `<circle class="pt ${s.now ? 'now' : ''}" cx="${sx(s.x)}" cy="${sy(s.y)}" r="${s.now ? 6 : 4.5}"><title>${s.y.toFixed(1)} ${UNITS[tab]} at ${s.x.toFixed(1)} months</title></circle>`);
@@ -322,9 +340,9 @@
   $('print').onclick = () => print();
   $('copy').onclick = () => {
     const p = current(); if (!p || !W) return toast('Enter age first');
-    const a = Growth.assess(W, p); const lines = [`Growth assessment (WHO), ${p.sex === 1 ? 'boy' : 'girl'}, age ${fmtAge(p.chrono)}${p.corrected ? `, corrected ${fmtAge(p.ageDays)}` : ''}`];
+    const a = assessAny(p); const lines = [`Growth assessment (${a.band === 'iap' ? 'IAP 2015' : 'WHO'}), ${p.sex === 1 ? 'boy' : 'girl'}, age ${fmtAge(p.chrono)}${p.corrected ? `, corrected ${fmtAge(p.ageDays)}` : ''}`];
     if (p.weight) lines.push(`Weight ${p.weight} kg`); if (p.lenhei) lines.push(`${p.measured === 'h' ? 'Height' : 'Length'} ${p.lenhei} cm`); if (p.headc) lines.push(`Head circumference ${p.headc} cm`);
-    Object.entries(a.results).forEach(([k, r]) => { const it = Growth.interpret(k, r.z, a.band); lines.push(`${k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k]}: z ${r.z > 0 ? '+' : ''}${r.z.toFixed(2)} (P${Growth.pct(r.z).toFixed(1)})${it ? ', ' + it.text.toLowerCase() : ''}`); });
+    Object.entries(a.results).forEach(([k, r]) => { const it = interpretAny(k, r, a); lines.push(`${k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k]}: ${a.band === 'iap' ? 'SDS' : 'z'} ${r.z > 0 ? '+' : ''}${r.z.toFixed(2)} (P${pctAny(r).toFixed(1)})${it ? ', ' + it.text.toLowerCase() : ''}`); });
     navigator.clipboard.writeText(lines.join('\n')).then(() => toast('Summary copied'), () => toast('Copy not available here'));
   };
   $('example').onclick = () => {

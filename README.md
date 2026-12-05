@@ -16,6 +16,15 @@ A fast, private growth assessment tool for clinicians. Enter sex, age (or date o
 - **Oedema:** when bilateral pitting oedema is ticked, weight-based indicators are not calculated, as in WHO's software.
 - **Copy summary** for clinical notes, and a print layout.
 
+## IAP 2015 charts for Indian children
+
+For ages 5 to 18, you can switch from the WHO reference to the Indian Academy of Pediatrics 2015 growth charts (Khadilkar et al., *Indian Pediatrics* 2015;52:47-55). IAP is the default for this age range.
+
+- **Data source:** IAP publishes centile tables (3rd to 97th) rather than LMS parameters. PediGrowth reads percentiles directly from those tables: it interpolates linearly between half-year ages, then in z-score space between neighbouring centiles. This reproduces all 1,134 published table values exactly (`tests/validate_iap.js`).
+- **Beyond the 3rd and 97th centiles:** a per-age LMS curve fitted to the tables extends the scale, so SD scores stay continuous.
+- **Cut-offs:** overweight and obesity follow IAP's adult-equivalent 23 and 27 BMI lines. Thinness is below the 3rd centile. Height below the 3rd centile is flagged for evaluation.
+- **Under 5 years:** WHO standards are always used, as IAP recommends.
+
 ## Method
 
 PediGrowth uses WHO's official LMS tables from WHO's R packages [`anthro`](https://github.com/WorldHealthOrganization/anthro) and [`anthroplus`](https://github.com/WorldHealthOrganization/anthroplus), and follows the same rules:

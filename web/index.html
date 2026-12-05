@@ -72,6 +72,13 @@
   .card .z { font:400 52px/1 var(--serif); letter-spacing:-.02em; }
   .card .z small { font:400 13px Inter,sans-serif; color:var(--muted); margin-left:6px; letter-spacing:0; }
   .card .pc { font-size:14px; color:var(--muted); margin:6px 0 12px; }
+  .card .plain { font-size:13px; line-height:1.5; color:var(--muted); margin:12px 0 0; padding-top:10px; border-top:1px solid var(--soft); }
+  .summary { background:var(--soft); border-radius:6px; padding:16px 18px; margin:0 0 18px; font-size:15px; line-height:1.6; }
+  .summary b { font-weight:600; }
+  .explain { margin-top:14px; background:var(--soft); border-radius:6px; padding:16px 18px; font-size:14px; line-height:1.65; }
+  .explain h4 { font:500 11px Inter,sans-serif; letter-spacing:.2em; text-transform:uppercase; color:var(--gold-ink); margin:0 0 8px; }
+  .explain p { margin:0 0 8px; } .explain p:last-child { margin:0; }
+  .key { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:4px; }
   .scale { position:relative; height:6px; border-radius:99px; background:linear-gradient(90deg,#E9D5CF 0 12.5%,#F0E3CF 12.5% 25%,#E6EDE5 25% 75%,#F0E3CF 75% 87.5%,#E9D5CF 87.5%); margin:4px 0 14px; }
   .scale i { position:absolute; top:50%; width:14px; height:14px; border-radius:50%; background:#fff; border:1.5px solid var(--ink); transform:translate(-50%,-50%); left:50%; transition:left 1.2s cubic-bezier(.16,1,.3,1); }
   .tag { display:inline-block; font-size:12px; font-weight:500; padding:4px 10px; border-radius:99px; }
@@ -178,10 +185,12 @@
       <h2>Assessment</h2>
       <p class="sub" id="ageline">Waiting for age and at least one measurement.</p>
       <div id="refbox" hidden style="margin:-6px 0 18px"><span class="lbl" style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px" id="refl">Reference for 5 to 18 years</span><div class="seg" role="radiogroup" aria-labelledby="refl"><input type="radio" name="ref" id="r1" value="iap" checked><label for="r1">IAP 2015 · India</label><input type="radio" name="ref" id="r2" value="who"><label for="r2">WHO 2007</label></div></div>
+      <div class="summary" id="summary" hidden aria-live="polite"></div>
       <div class="cards" id="cards"><p class="empty">Results will appear here.</p></div>
       <div class="chartbox">
         <div class="tabs" role="tablist" id="tabs"></div>
         <svg id="chart" viewBox="0 0 640 380" role="img" aria-label="Growth chart with WHO centile lines and the child's measurements"></svg>
+        <div class="explain" id="explain" hidden></div>
       </div>
       <div class="visits" id="visits" hidden>
         <h3>Saved visits · stored only in this browser</h3>
@@ -260,7 +269,7 @@
   function update() {
     if (!W) return;
     const p = current();
-    if (!p) { $('ageline').textContent = 'Waiting for age and at least one measurement.'; $('cards').innerHTML = '<p class="empty">Results will appear here.</p>'; drawChart(null, null); return; }
+    if (!p) { $('summary').hidden = true; $('explain').hidden = true; $('ageline').textContent = 'Waiting for age and at least one measurement.'; $('cards').innerHTML = '<p class="empty">Results will appear here.</p>'; drawChart(null, null); return; }
     $('refbox').hidden = !iapEligible(p); if (iapEligible(p)) document.getElementById(ref === 'iap' ? 'r1' : 'r2').checked = true;
     const a = assessAny(p);
     let line = `Age ${fmtAge(p.chrono)}`;
@@ -276,9 +285,10 @@
       const name = a.band === 'iap' ? { wfa: 'Weight-for-age', lhfa: 'Height-for-age', bfa: 'BMI-for-age' }[k] + ' · IAP' : k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k];
       const pos = Math.max(0, Math.min(100, (r.z + 4) / 8 * 100));
       const pcs = pc < 0.1 ? 'Below the 0.1st' : pc > 99.9 ? 'Above the 99.9th' : ordinal(pc < 1 || pc > 99 ? pc.toFixed(1) : String(Math.round(pc)));
-      return `<article class="card" style="animation-delay:${reduce ? 0 : i * 80}ms"><h3>${name}</h3><div class="z">${r.z > 0 ? '+' : ''}${r.z.toFixed(2)}<small>${a.band === 'iap' ? 'SD score' : 'z-score'}</small></div><p class="pc">${pcs} percentile</p><div class="scale" aria-hidden="true"><i data-pos="${pos}"></i></div>${it ? `<span class="tag t-${it.tone}">${it.text}</span>` : ''}</article>`;
+      return `<article class="card" style="animation-delay:${reduce ? 0 : i * 80}ms"><h3>${name}</h3><div class="z">${r.z > 0 ? '+' : ''}${r.z.toFixed(2)}<small>${a.band === 'iap' ? 'SD score' : 'z-score'}</small></div><p class="pc">${pcs} percentile</p><div class="scale" aria-hidden="true"><i data-pos="${pos}"></i></div>${it ? `<span class="tag t-${it.tone}">${it.text}</span>` : ''}<p class="plain">${plainCard(k, r, a, p, pc)}</p></article>`;
     }).join('');
     requestAnimationFrame(() => document.querySelectorAll('.scale i').forEach(el => el.style.left = el.dataset.pos + '%'));
+    renderSummary(p, a, keys);
     // tabs
     const avail = ['wfa', 'lhfa', 'bfa', ...(a.band === 'standards' ? ['hcfa'] : [])];
     if (!avail.includes(tab)) tab = 'wfa';
@@ -290,19 +300,26 @@
   let lastKey = '';
   function drawChart(p, a) {
     const svg = $('chart');
-    if (!p || !a || a.band === 'adult') { svg.innerHTML = '<text x="320" y="190" text-anchor="middle" class="lab">The growth chart appears once age is entered</text>'; lastKey = ''; return; }
+    if (!p || !a || a.band === 'adult') { $('explain').hidden = true; svg.innerHTML = '<text x="320" y="190" text-anchor="middle" class="lab">The growth chart appears once age is entered</text>'; lastKey = ''; return; }
     const band = a.band;
     let spec;
     if (band === 'iap') spec = IAP.curve(I, tab, p.sex);
     else { const zs = [-3, -2, 0, 2, 3]; spec = { pts: Growth.curve(W, tab, band, p.sex, zs), labels: ['−3 SD', '−2 SD', 'median', '+2 SD', '+3 SD'], show: [0, 1, 2, 3, 4], mid: 2, band: [1, 3], edge: [0, 4] }; }
-    const pts = spec.pts;
+    let pts = spec.pts;
     if (!pts.length) { svg.innerHTML = ''; return; }
-    const X0 = pts[0].x, X1 = pts[pts.length - 1].x;
+    // zoom to the child's ages (with a margin), so the dots are easy to read
+    const ages = visits.filter(v => v.sex === p.sex).map(v => v.ageDays / 30.4375).concat([p.ageDays / 30.4375]);
+    const full0 = pts[0].x, full1 = pts[pts.length - 1].x, pad0 = band === 'standards' ? 9 : 24;
+    let w0 = Math.max(full0, Math.min(...ages) - pad0), w1 = Math.min(full1, Math.max(...ages) + pad0);
+    if (w1 - w0 < pad0 * 2.5) { const c = (w0 + w1) / 2; w0 = Math.max(full0, c - pad0 * 1.25); w1 = Math.min(full1, w0 + pad0 * 2.5); }
+    const at = x => { let j = pts.findIndex(q => q.x >= x); if (j <= 0) return { x, v: pts[Math.max(j, 0)].v.slice() }; const a0 = pts[j - 1], a1 = pts[j], f = (x - a0.x) / (a1.x - a0.x); return { x, v: a0.v.map((v, i) => v + f * (a1.v[i] - v)) }; };
+    pts = [at(w0), ...pts.filter(q => q.x > w0 && q.x < w1), at(w1)];
+    const X0 = Math.max(full0, w0), X1 = Math.min(full1, w1);
     let ymin = Infinity, ymax = -Infinity; pts.forEach(q => { ymin = Math.min(ymin, q.v[spec.show[0]]); ymax = Math.max(ymax, q.v[spec.show[spec.show.length - 1]]); });
     // include the child's values
     const series = visits.filter(v => v.sex === p.sex).concat([{ ...p, now: true }]).map(v => {
       const r = assessAny(v) || Growth.assess(W, v); const val = tab === 'bfa' ? r.bmi : tab === 'wfa' ? v.weight : tab === 'lhfa' ? r.lenheiStd : v.headc;
-      return { x: v.ageDays / 30.4375, y: val, now: !!v.now, band: r.band };
+      return { x: v.ageDays / 30.4375, y: val, now: !!v.now, band: r.band, src: v };
     }).filter(s => s.y > 0 && s.band === band && s.x >= X0 && s.x <= X1).sort((a, b) => a.x - b.x);
     series.forEach(s => { ymin = Math.min(ymin, s.y); ymax = Math.max(ymax, s.y); });
     const pad = (ymax - ymin) * .06; ymin -= pad; ymax += pad;
@@ -328,6 +345,89 @@
     series.forEach(s => g += `<circle class="pt ${s.now ? 'now' : ''}" cx="${sx(s.x)}" cy="${sy(s.y)}" r="${s.now ? 6 : 4.5}"><title>${s.y.toFixed(1)} ${UNITS[tab]} at ${s.x.toFixed(1)} months</title></circle>`);
     g += `<text x="${L}" y="${T + 4}" style="font-weight:500">${{ wfa: 'Weight (kg)', lhfa: 'Length / height (cm)', bfa: 'BMI (kg/m²)', hcfa: 'Head circumference (cm)' }[tab]}</text>`;
     svg.innerHTML = g;
+    explainChart(p, a, spec, series, pts);
+  }
+
+
+  // ---------- plain-language explanations ----------
+  const MEAS = { wfa: 'weight', lhfa: 'height', wflh: 'weight for their length', bfa: 'BMI (weight for height)', hcfa: 'head size' };
+  const kid = p => (p.sex === 1 ? 'boys' : 'girls');
+  function measName(k, r, p) { if (k === 'lhfa' && p.ageDays < 731) return 'length'; if (k === 'wflh' && r && r.by === 'height') return 'weight for their height'; return MEAS[k]; }
+  function plainCard(k, r, a, p, pc) {
+    const m = measName(k, r, p), n = Math.round(pc);
+    let s;
+    if (pc < 1) s = `Lower than almost every healthy child: fewer than 1 in 100 healthy ${kid(p)} of the same age have a ${m} this low.`;
+    else if (pc > 99) s = `Higher than almost every healthy child: fewer than 1 in 100 healthy ${kid(p)} of the same age have a ${m} this high.`;
+    else s = `Out of 100 healthy ${kid(p)} of the same age, about ${n} have a lower ${m} and ${100 - n} a higher one.`;
+    const it = interpretAny(k, r, a), edge = nearEdge(r, a);
+    if (it && it.tone === 'ok') s += edge ? ` Within the normal range, but close to the ${edge} limit, so recheck it at the next visit.` : ' This is within the normal range.';
+    return s;
+  }
+  // normal, but within half an SD of the -2/+2 SD limits (WHO) or below P10 / above P90 (IAP)
+  function nearEdge(r, a) {
+    const pc = pctAny(r);
+    if (a.band === 'iap') return pc < 10 ? 'lower' : pc > 90 ? 'upper' : null;
+    return r.z <= -1.5 ? 'lower' : r.z >= 1.5 ? 'upper' : null;
+  }
+  function renderSummary(p, a, keys) {
+    const box = $('summary');
+    if (!keys.length) { box.hidden = true; return; }
+    const flags = [], fine = [];
+    keys.forEach(k => { const r = a.results[k], it = interpretAny(k, r, a), m = measName(k, r, p); (it && it.tone !== 'ok' ? flags : fine).push({ m, it }); });
+    const list = arr => arr.length === 1 ? arr[0] : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1];
+    let html = '<b>In plain words:</b> ';
+    const near = keys.filter(k => { const it = interpretAny(k, a.results[k], a); return it && it.tone === 'ok' && nearEdge(a.results[k], a); }).map(k => measName(k, a.results[k], p));
+    if (!flags.length) html += `this child's ${list(fine.map(f => f.m))} ${fine.length > 1 ? 'are all' : 'is'} within the normal range for a ${p.sex === 1 ? 'boy' : 'girl'} of this age.` + (near.length ? ` ${list(near).replace(/^./, c => c.toUpperCase())} ${near.length > 1 ? 'are' : 'is'} close to the edge of normal, so recheck at the next visit.` : ' Keep checking at future visits that growth continues along the same curve.');
+    else {
+      html += flags.map(f => `${f.m.charAt(0).toUpperCase() + f.m.slice(1)}: <b>${f.it.text.toLowerCase()}</b>.`).join(' ');
+      if (fine.length) html += ` ${list(fine.map(f => f.m)).replace(/^./, c => c.toUpperCase())} ${fine.length > 1 ? 'are' : 'is'} within the normal range.`;
+      html += ' Check that measurements were taken correctly, then interpret alongside the examination and how the child has grown over time.';
+    }
+    if (a.band === 'iap') html += ' <span style="color:var(--muted)">Compared with Indian children (IAP 2015).</span>';
+    else if (a.band) html += ' <span style="color:var(--muted)">Compared with the WHO standard.</span>';
+    box.innerHTML = html; box.hidden = false;
+  }
+  function explainChart(p, a, spec, series, pts) {
+    const box = $('explain'), m = tab === 'lhfa' && p.ageDays < 731 ? 'length' : { wfa: 'weight', lhfa: 'height', bfa: 'BMI', hcfa: 'head circumference' }[tab];
+    const iap = a.band === 'iap';
+    let h = '<h4>Reading this chart</h4>';
+    if (iap && tab === 'bfa') h += `<p><span class="key" style="border-color:#111"></span>The solid line is the <b>50th centile</b>: the typical BMI for Indian ${kid(p)} at each age. The shaded area is the healthy range. The dashed lines are IAP's cut-offs: above the <b>adult-equivalent 23</b> line is overweight, above the <b>27</b> line is obesity. Below the lowest line (3rd centile) is thinness.</p>`;
+    else if (iap) h += `<p><span class="key" style="border-color:#111"></span>Each line is a centile from the IAP 2015 charts for Indian ${kid(p)}. The solid <b>P50</b> line is the middle: half of healthy children are above it, half below. Most healthy children lie between the <b>P3</b> and <b>P97</b> lines (the shaded area).</p>`;
+    else h += `<p><span class="key" style="border-color:#111"></span>The solid line is the <b>median</b>: the typical ${m} for healthy ${kid(p)} at each age. The shaded band between <b>−2 SD and +2 SD</b> is the normal range, where about 95 of every 100 healthy children fall. The dotted lines at <b>±3 SD</b> mark severe problems.</p>`;
+    h += `<p><span class="key" style="border-color:#111;border-top-width:6px;width:6px;border-radius:3px"></span>The black dot is this child today${series.length > 1 ? '; open dots are earlier saved visits' : ''}. The age runs along the bottom, the ${m} up the side.</p>`;
+    // where the dot sits relative to the lines
+    const now = series.find(s => s.now);
+    if (now) {
+      let j = pts.findIndex(q => q.x >= now.x); if (j < 1) j = 1;
+      const q0 = pts[j - 1], q1 = pts[j], f = q1.x === q0.x ? 0 : (now.x - q0.x) / (q1.x - q0.x);
+      const vals = spec.show.map(i => ({ lab: spec.labels[i], v: q0.v[i] + f * (q1.v[i] - q0.v[i]) }));
+      let where;
+      if (now.y < vals[0].v) where = `below the lowest line (${vals[0].lab})`;
+      else if (now.y > vals[vals.length - 1].v) where = `above the highest line (${vals[vals.length - 1].lab})`;
+      else { const k = vals.findIndex((x, i) => i < vals.length - 1 && now.y >= x.v && now.y <= vals[i + 1].v); where = `between the ${vals[k].lab} and ${vals[k + 1].lab} lines`; }
+      h += `<p>Today's dot sits <b>${where}</b>.</p>`;
+    }
+    // trajectory over saved visits
+    if (series.length > 1) {
+      const first = series[0], last = series[series.length - 1];
+      const zf = zForPoint(first, p, a), zl = zForPoint(last, p, a);
+      if (zf !== null && zl !== null) {
+        const d = zl - zf, months = Math.round(last.x - first.x);
+        let t;
+        if (Math.abs(d) < 0.5) t = `Over ${months} months the dots run <b>roughly parallel to the lines</b>: the child is growing steadily along their own curve, which is what healthy growth looks like.`;
+        else if (d <= -1) t = `Over ${months} months the dots have <b>fallen across the lines</b> (down ${Math.abs(d).toFixed(1)} SD). Crossing lines downward can mean growth is faltering and is worth looking into.`;
+        else if (d < 0) t = `Over ${months} months the dots are <b>drifting down</b> across the lines (down ${Math.abs(d).toFixed(1)} SD). Worth watching at the next visit.`;
+        else if (d >= 1) t = `Over ${months} months the dots have <b>risen across the lines</b> (up ${d.toFixed(1)} SD). ${tab === 'wfa' || tab === 'bfa' ? 'Rapid upward crossing in weight or BMI can be an early sign of overweight.' : 'This can be catch-up growth; interpret with the clinical picture.'}`;
+        else t = `Over ${months} months the dots are <b>drifting up</b> across the lines (up ${d.toFixed(1)} SD).`;
+        h += `<p>${t}</p>`;
+      }
+    } else h += `<p style="color:var(--muted)">Tip: tap <b>Save as visit</b> at each check-up. With two or more visits, this note tells you whether the child is growing steadily or crossing lines.</p>`;
+    box.innerHTML = h; box.hidden = false;
+  }
+  function zForPoint(s, p, a) {
+    const v = s.src; if (!v) return null;
+    const r = assessAny(v) || Growth.assess(W, v), key = tab;
+    return r && r.results[key] ? r.results[key].z : null;
   }
 
   function renderVisits() {

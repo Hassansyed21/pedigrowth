@@ -42,8 +42,19 @@
 
 - [ ] Digitise and independently validate IAP extended BMI charts before adding obesity-class outputs.
 - [ ] Digitise and validate Indian waist-circumference charts before reporting waist percentiles.
-- [ ] Consider height-velocity, mid-parental-height and body-proportion tools only with verified source datasets and explicit clinical review.
-- [ ] Review preterm growth-chart requirements separately; corrected age alone does not replace an appropriate preterm reference such as Fenton or INTERGROWTH-21st when clinically indicated.
+- [ ] Validate the raw height-velocity calculation against hand-calculated examples; require at least 6 months between measurements.
+- [ ] Validate mid-parental height formula, sex-specific adjustment and ±6 cm target range; confirm report labels it an estimate, not predicted adult height.
+- [ ] Digitise and independently validate IAP height-velocity centiles before assigning velocity percentiles; below P25 is a referral prompt in ISPAE CARE.
+- [ ] Digitise and independently validate IAP extended BMI charts before adding obesity-class outputs.
+- [ ] Digitise and validate Indian waist-circumference charts before reporting waist percentiles.
+- [ ] Review preterm growth-chart requirements separately; corrected age alone does not replace INTERGROWTH-21st or an appropriate neonatal follow-up reference. Current PediGrowth does not implement preterm-specific charts.
+- [ ] Confirm waist circumference is described as recorded-only until a validated Indian reference dataset is integrated.
+
+## 2026 evidence updates to review
+
+- ISPAE CARE 2026: IAP-modified WHO charts below 5 years; IAP 2015 charts above 5 years; monitoring intervals; height velocity and referral prompts.
+- GIGS guidance (updated 24 August 2026): appropriate use of WHO term-infant standards and INTERGROWTH-21st preterm/newborn standards.
+- AAP faltering-weight CPG (March 2026): international evidence only; do not label its diagnostic criteria as Indian IAP guidance.
 
 ## Required sign-off before clinical deployment
 

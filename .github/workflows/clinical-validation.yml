@@ -19,7 +19,7 @@ jobs:
         run: |
           node --check web/growth.js
           node --check web/iap.js
-          node -e "const fs=require('fs'); const s=fs.readFileSync('web/index.html','utf8'); const a=[...s.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!a.length) throw new Error('Inline app script not found'); fs.writeFileSync('/tmp/pedigrowth-inline.js',a[a.length-1][1]);"
+          node -e "const fs=require('fs'); const s=fs.readFileSync('web/index.html','utf8'); const a=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!a.length) throw new Error('Inline app script not found'); fs.writeFileSync('/tmp/pedigrowth-inline.js',a[a.length-1][1]);"
           node --check /tmp/pedigrowth-inline.js
       - name: Validate WHO reference calculations
         run: node tests/validate.js

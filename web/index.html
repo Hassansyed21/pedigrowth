@@ -168,9 +168,14 @@
         <div class="seg" role="radiogroup" aria-labelledby="ml"><input type="radio" name="meas" id="ml1" value="l" checked><label for="ml1">Lying (length)</label><input type="radio" name="meas" id="ml2" value="h"><label for="ml2">Standing (height)</label></div>
       </div>
       <div class="f"><label for="hc">Head circumference (cm), under 5 years</label><input type="number" id="hc" min="25" max="60" step="0.1" inputmode="decimal"></div>
+      <div class="f"><label for="waist">Waist circumference (cm), optional</label><input type="number" id="waist" min="20" max="180" step="0.1" inputmode="decimal"><p class="sub">Recorded for clinical review only. Indian waist-reference percentiles are not yet digitised in this version.</p></div>
+      <details class="more"><summary>Family height (optional)</summary><div class="two">
+        <div class="f"><label for="father">Father's height (cm)</label><input type="number" id="father" min="100" max="220" step="0.1" inputmode="decimal"></div>
+        <div class="f"><label for="mother">Mother's height (cm)</label><input type="number" id="mother" min="100" max="220" step="0.1" inputmode="decimal"></div>
+      </div><p class="sub">Mid-parental height estimate uses the ISPAE method (±6 cm). It is not a prediction of an individual child's final height.</p></details>
       <details class="more"><summary>Preterm birth or oedema</summary>
         <div class="f"><label for="ga">Gestational age at birth (weeks)</label><input type="number" id="ga" min="22" max="42" step="1" inputmode="numeric" placeholder="e.g. 32"></div>
-        <p class="sub" style="margin-top:-6px">Below 37 weeks, age is corrected for prematurity until 24 months.</p>
+        <p class="sub" style="margin-top:-6px">Age is corrected for prematurity until 24 months, but this calculator uses WHO charts, not preterm-specific INTERGROWTH-21st charts. Use an appropriate preterm standard and neonatal follow-up protocol for preterm infants.</p>
         <label class="check"><input type="checkbox" id="oed"> Bilateral pitting oedema (weight-based indicators are not valid)</label>
       </details>
       <div class="btns">
@@ -185,7 +190,7 @@
       <h2>Assessment</h2>
       <p class="sub" id="ageline">Waiting for age and at least one measurement.</p>
       <div id="refbox" hidden style="margin:-6px 0 18px"><span class="lbl" style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px" id="refl">Reference for 5 to 18 years</span><div class="seg" role="radiogroup" aria-labelledby="refl"><input type="radio" name="ref" id="r1" value="iap" checked><label for="r1">IAP 2015 · India</label><input type="radio" name="ref" id="r2" value="who"><label for="r2">WHO 2007</label></div></div>
-      <div class="summary" id="summary" hidden aria-live="polite"></div>
+      <div class="summary" id="summary" hidden aria-live="polite"></div><div class="explain" id="velocity" hidden aria-live="polite"></div><div class="explain" id="targetheight" hidden aria-live="polite"></div>
       <div class="cards" id="cards"><p class="empty">Results will appear here.</p></div>
       <div class="chartbox">
         <div class="tabs" role="tablist" id="tabs"></div>
@@ -194,10 +199,21 @@
       </div>
       <div class="visits" id="visits" hidden>
         <h3>Saved visits · stored only in this browser</h3>
-        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Age</th><th>Weight</th><th>Length/height</th><th>Head</th><th></th></tr></thead><tbody id="vbody"></tbody></table></div>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Age</th><th>Weight</th><th>Length/height</th><th>Head</th><th>Waist</th><th></th></tr></thead><tbody id="vbody"></tbody></table></div>
       </div>
     </section>
   </div>
+
+  <section class="notes reveal" aria-label="Clinical assessment guidance">
+    <div><h3>Indian reference selection</h3><p><strong>Birth to under 5 years:</strong> use the IAP-modified WHO chart family, based on WHO Child Growth Standards 2006. This implementation calculates with the WHO LMS tables and labels that exact dataset; it does not claim to reproduce an independently modified IAP LMS dataset. <strong>5–18 years:</strong> IAP 2015 is the default Indian reference; WHO 2007 remains an optional international comparison for ages 5–19. WHO 2007 weight-for-age is available only through 10 years.</p></div>
+    <div><h3>Premature infants</h3><p>Current age correction for prematurity is not a substitute for preterm-specific growth standards. The calculator does not yet implement INTERGROWTH-21st preterm/newborn standards. For preterm infants, clinicians should select the appropriate INTERGROWTH-21st or neonatal follow-up standard and transition to WHO standards according to the relevant protocol.</p></div>
+    <div><h3>Monitoring schedule</h3><p>ISPAE CARE 2026 reproduces IAP monitoring guidance: length, weight and head circumference at birth and vaccination visits (6, 10 and 14 weeks; 6, 9, 15 and 18 months); height, weight and head circumference every 6 months from 2–5 years; height, weight and BMI every 6 months until 9 years and annually thereafter. Sexual maturity rating is recommended annually from 6 years. Adapt timing to clinical risk and local protocols.</p></div>
+    <div><h3>Growth velocity and family target</h3><p>Height velocity should be calculated from accurate height measurements at least 6 months apart and plotted at the midpoint age. For Indian children, velocity below the 25th centile on the age- and sex-specific IAP chart warrants investigation. PediGrowth now calculates raw cm/year and provides the comparison guidance, but does not yet contain digitised velocity centiles. Optional mid-parental height uses the ISPAE formula and an approximate ±6 cm target range; it is not a predicted adult height.</p></div>
+    <div><h3>Screening and referral prompts</h3><p>Height-for-age below −2 SD (approximately the 3rd centile) warrants assessment; below −3 SD is a marked deficit. ISPAE CARE referral prompts include height/weight below the 3rd or above the 97th centile, head circumference below the 3rd centile from 0–3 years, rapid crossing of two percentile lines, height velocity below the 25th centile, and height outside the family target range. These prompts require clinical context and are not diagnoses.</p></div>
+    <div><h3>Indian obesity assessment</h3><p>IAP 2023 recommends weight-for-length/height using WHO charts below 5 years and BMI using IAP 2015 charts at 5–18 years. Adult-equivalent BMI 23 and 27 cut-offs are used on conventional IAP charts for overweight and obesity. Waist circumference should be measured in children with overweight/obesity and plotted on Indian sex- and age-specific charts. ISPAE CARE 2026 also describes extended BMI charts for obesity classes. PediGrowth currently does not calculate extended BMI classes or waist percentiles; the optional waist field only records the measurement.</p></div>
+    <div><h3>International evidence and limitations</h3><p>WHO 2006 standards remain the global standard for 0–5 years; WHO 2007 is the global reference for 5–19 years. The 2026 GIGS guidance integrates WHO standards for term infants and INTERGROWTH-21st standards for newborn size and preterm growth. The 2024 proposed Indian anthropometric reference and ICMR UNNATI initiative are important emerging evidence, but neither is automatically an adopted replacement for current IAP/WHO clinical references. The 2026 AAP faltering-weight guideline (US) defines screening criteria including weight-for-length/BMI z-score below −1.65, weight-gain velocity below −2 z in children under 2 years, or a decline of at least 1 z in weight-related measures. These criteria are not implemented here and must not be treated as Indian IAP diagnostic thresholds.</p></div>
+    <div><h3>Sources</h3><p><a href="https://ispae-jped.com/growth-assessment-including-growth-charts/">ISPAE CARE 2026: Growth assessment including growth charts</a> · <a href="https://www.iapindia.org/IAP-GROWTH-CHARTS/">IAP official growth charts</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/38087786/">IAP childhood obesity guideline 2023</a> · <a href="https://www.who.int/news-room/questions-and-answers/item/child-growth-standards">WHO Child Growth Standards (updated 2025)</a> · <a href="https://www.who.int/tools/growth-reference-data-for-5to19-years">WHO 5–19 years reference</a> · <a href="https://obgyn.onlinelibrary.wiley.com/doi/toc/10.1111/(ISSN)1471-0528.GIGS-guidance">GIGS guidance (updated 2026)</a> · <a href="https://publications.aap.org/pediatrics/article/157/4/e2025075764/206901/Clinical-Practice-Guideline-for-Diagnosis-and">AAP faltering-weight guideline (2026; US guidance, not an Indian diagnostic standard)</a> · <a href="https://www.icmr.gov.in/post/the-indian-council-of-medical-research-department-of-health-research-icmr-dhr-has-initiated-a-visionary-project-unnati-upgrading-norms-for-growth-and-development-assessment-of-indian-children">ICMR UNNATI</a></p></div>
+  </section>
 
   <section class="notes reveal" aria-label="Method">
     <div><h3>Exactly WHO’s method</h3><p>Uses WHO’s official LMS tables and the same rules as WHO’s Anthro software: restricted z-scores beyond ±3 SD for weight-based indicators, ±0.7 cm length and height standardisation, and interpolation between table rows. Checked against WHO’s 2,101 published reference z-scores with zero differences.</p></div>
@@ -235,6 +251,13 @@
   const assessAny = p => (ref === 'iap' && iapEligible(p) ? IAP.assess(I, p) : Growth.assess(W, p));
   const interpretAny = (k, r, a) => (a.band === 'iap' ? IAP.interpret(k, r) : Growth.interpret(k, r.z, a.band));
   const pctAny = r => (r.pct !== undefined ? r.pct : Growth.pct(r.z));
+  // Explicitly identify the dataset and its intended clinical use on every report.
+  function referenceLabel(a) {
+    if (a.band === 'iap') return 'IAP 2015 (Indian children, 5–18 years)';
+    if (a.band === 'standards') return 'WHO Child Growth Standards 2006 (IAP-recommended reference family below 5 years)';
+    if (a.band === 'reference') return 'WHO Growth Reference 2007 (5–19 years; alternative to IAP for Indian children)';
+    return 'Adult assessment required (paediatric references end at 19 years)';
+  }
   document.addEventListener('change', e => { if (e.target.name === 'ref') { ref = e.target.value; try { localStorage.setItem('pedigrowth.ref', ref); } catch (x) {} lastKey = ''; update(); } });
 
   $('useage').onclick = () => { ageMode = ageMode === 'dob' ? 'age' : 'dob'; $('agefields').hidden = ageMode !== 'age'; $('useage').textContent = ageMode === 'age' ? 'use date of birth instead' : 'enter age instead'; update(); };
@@ -263,7 +286,7 @@
     let days = chrono, corrected = false;
     const ga = num('ga');
     if (ga && ga < 37 && chrono / 30.4375 < 24) { days = Math.max(0, chrono - Math.round((40 - ga) * 7)); corrected = true; }
-    return { sex: sexVal(), chrono, ageDays: days, corrected, weight: num('wt'), lenhei: num('lh'), measured: document.querySelector('input[name=meas]:checked').value, headc: num('hc'), oedema: $('oed').checked, date: $('dov').value };
+    return { sex: sexVal(), chrono, ageDays: days, corrected, weight: num('wt'), lenhei: num('lh'), measured: document.querySelector('input[name=meas]:checked').value, headc: num('hc'), waist: num('waist'), oedema: $('oed').checked, date: $('dov').value };
   }
 
   function update() {
@@ -274,7 +297,7 @@
     const a = assessAny(p);
     let line = `Age ${fmtAge(p.chrono)}`;
     if (p.corrected) line += ` · corrected ${fmtAge(p.ageDays)} (born at ${num('ga')} weeks)`;
-    line += a.band === 'iap' ? ' · IAP 2015 growth charts for Indian children' : a.band === 'standards' ? ' · WHO Child Growth Standards' : a.band === 'reference' ? ' · WHO Growth Reference 2007' : ' · above 19 years: use adult BMI';
+    line += ' · Reference: ' + referenceLabel(a);
     if (a.lenheiStd && p.lenhei && Math.abs(a.lenheiStd - p.lenhei) > 0.01) line += ` · ${p.measured === 'h' ? 'height' : 'length'} standardised to ${a.lenheiStd.toFixed(1)} cm`;
     $('ageline').textContent = line;
     $('agebox').firstChild.textContent = ageMode === 'dob' ? (p ? `Age: ${fmtAge(p.chrono)}. Or ` : 'Enter date of birth, or ') : 'Using age. Or ';
@@ -288,7 +311,7 @@
       return `<article class="card" style="animation-delay:${reduce ? 0 : i * 80}ms"><h3>${name}</h3><div class="z">${r.z > 0 ? '+' : ''}${r.z.toFixed(2)}<small>${a.band === 'iap' ? 'SD score' : 'z-score'}</small></div><p class="pc">${pcs} percentile</p><div class="scale" aria-hidden="true"><i data-pos="${pos}"></i></div>${it ? `<span class="tag t-${it.tone}">${it.text}</span>` : ''}<p class="plain">${plainCard(k, r, a, p, pc)}</p></article>`;
     }).join('');
     requestAnimationFrame(() => document.querySelectorAll('.scale i').forEach(el => el.style.left = el.dataset.pos + '%'));
-    renderSummary(p, a, keys);
+    renderSummary(p, a, keys); renderVelocity(p); renderTargetHeight(p);
     // tabs
     const avail = ['wfa', 'lhfa', 'bfa', ...(a.band === 'standards' ? ['hcfa'] : [])];
     if (!avail.includes(tab)) tab = 'wfa';
@@ -430,9 +453,28 @@
     return r && r.results[key] ? r.results[key].z : null;
   }
 
+  function renderVelocity(p) {
+    const box = $('velocity');
+    if (!p || p.ageDays / 365.25 < 5 || p.ageDays / 365.25 > 18) { box.hidden = true; return; }
+    if (p.measured !== 'h') { box.innerHTML = '<h4>Height velocity</h4><p>Use standing height measured with a stadiometer for school-age height-velocity assessment, then save the measurement.</p>'; box.hidden = false; return; }
+    const points = visits.filter(v => v.sex === p.sex && v.lenhei > 0 && v.ageDays > 0 && v.measured === 'h').concat(p.lenhei > 0 ? [{ ...p, now: true }] : []).sort((a,b) => a.ageDays-b.ageDays);
+    const unique = points.filter((v,i) => i === 0 || v.date !== points[i-1].date || v.ageDays !== points[i-1].ageDays);
+    if (unique.length < 2) { box.innerHTML = '<h4>Height velocity</h4><p>Save two accurate height measurements at least 6 months apart. For Indian children aged 5–17 years, compare calculated velocity with the IAP age- and sex-specific chart; below the 25th centile warrants clinical investigation.</p>'; box.hidden = false; return; }
+    const last = unique[unique.length-1], prev = [...unique].reverse().find(v => v.ageDays < last.ageDays && last.ageDays-v.ageDays >= 182);
+    if (!prev) { box.innerHTML = '<h4>Height velocity</h4><p>Available measurements are less than 6 months apart. Save a later measurement before interpreting velocity.</p>'; box.hidden = false; return; }
+    const years=(last.ageDays-prev.ageDays)/365.25, velocity=(last.lenhei-prev.lenhei)/years, midpoint=((last.ageDays+prev.ageDays)/2)/365.25;
+    box.innerHTML = `<h4>Height velocity</h4><p>Calculated velocity: <b>${velocity.toFixed(2)} cm/year</b> over ${Math.round(years*12)} months (midpoint age ${midpoint.toFixed(1)} years).</p><p>Compare with the IAP sex- and age-specific height-velocity chart. Below the 25th centile warrants investigation. PediGrowth does not yet contain digitised velocity centiles and does not assign a percentile or diagnosis.</p>`; box.hidden = false;
+  }
+  function renderTargetHeight(p) {
+    const box=$('targetheight'), father=num('father'), mother=num('mother');
+    if (!p || !(father>0) || !(mother>0)) { box.hidden=true; return; }
+    const mph=(father+mother+(p.sex===1?13:-13))/2;
+    box.innerHTML=`<h4>Family target height estimate</h4><p>Mid-parental height: <b>${mph.toFixed(1)} cm</b>; approximate target range <b>${(mph-6).toFixed(1)}–${(mph+6).toFixed(1)} cm</b>.</p><p>Compare the child's trajectory with the family target range. This is not a predicted adult height.</p>`; box.hidden=false;
+  }
+
   function renderVisits() {
     $('visits').hidden = !visits.length;
-    $('vbody').innerHTML = visits.map((v, i) => `<tr><td>${v.date || ''}</td><td>${fmtAge(v.chrono)}${v.corrected ? '*' : ''}</td><td>${v.weight ?? ''}</td><td>${v.lenhei ?? ''}</td><td>${v.headc ?? ''}</td><td><button type="button" data-i="${i}" aria-label="Remove visit">×</button></td></tr>`).join('');
+    $('vbody').innerHTML = visits.map((v, i) => `<tr><td>${v.date || ''}</td><td>${fmtAge(v.chrono)}${v.corrected ? '*' : ''}</td><td>${v.weight ?? ''}</td><td>${v.lenhei ?? ''}</td><td>${v.headc ?? ''}</td><td>${v.waist ?? ''}</td><td><button type="button" data-i="${i}" aria-label="Remove visit">×</button></td></tr>`).join('');
   }
   const persist = () => { try { localStorage.setItem('pedigrowth.visits', JSON.stringify(visits)); } catch (e) {} };
   $('vbody').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; visits.splice(+b.dataset.i, 1); persist(); renderVisits(); update(); });
@@ -440,8 +482,10 @@
   $('print').onclick = () => print();
   $('copy').onclick = () => {
     const p = current(); if (!p || !W) return toast('Enter age first');
-    const a = assessAny(p); const lines = [`Growth assessment (${a.band === 'iap' ? 'IAP 2015' : 'WHO'}), ${p.sex === 1 ? 'boy' : 'girl'}, age ${fmtAge(p.chrono)}${p.corrected ? `, corrected ${fmtAge(p.ageDays)}` : ''}`];
+    const a = assessAny(p); const lines = [`PediGrowth clinical measurement summary — ${referenceLabel(a)}`, `${p.sex === 1 ? 'Boy' : 'Girl'}, chronological age ${fmtAge(p.chrono)}${p.corrected ? `, corrected age ${fmtAge(p.ageDays)} (prematurity adjustment)` : ''}`, `Measurement date: ${p.date || 'not recorded'}`];
     if (p.weight) lines.push(`Weight ${p.weight} kg`); if (p.lenhei) lines.push(`${p.measured === 'h' ? 'Height' : 'Length'} ${p.lenhei} cm`); if (p.headc) lines.push(`Head circumference ${p.headc} cm`);
+    if (p.waist) lines.push(`Waist circumference ${p.waist} cm (recorded; no percentile calculated)`);
+    if (num('father') && num('mother')) { const mph = (num('father') + num('mother') + (p.sex === 1 ? 13 : -13)) / 2; lines.push(`Mid-parental target height ${mph.toFixed(1)} cm (range ${(mph - 6).toFixed(1)}–${(mph + 6).toFixed(1)} cm)`); }
     Object.entries(a.results).forEach(([k, r]) => { const it = interpretAny(k, r, a); lines.push(`${k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k]}: ${a.band === 'iap' ? 'SDS' : 'z'} ${r.z > 0 ? '+' : ''}${r.z.toFixed(2)} (P${pctAny(r).toFixed(1)})${it ? ', ' + it.text.toLowerCase() : ''}`); });
     navigator.clipboard.writeText(lines.join('\n')).then(() => toast('Summary copied'), () => toast('Copy not available here'));
   };

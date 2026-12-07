@@ -1,0 +1,27 @@
+name: PediGrowth validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  clinical-reference-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check web/growth.js
+          node --check web/iap.js
+          node -e "const fs=require('fs'); const s=fs.readFileSync('web/index.html','utf8'); const a=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!a.length) throw new Error('Inline app script not found'); fs.writeFileSync('/tmp/pedigrowth-inline.js',a[a.length-1][1]);"
+          node --check /tmp/pedigrowth-inline.js
+      - name: Validate WHO reference calculations
+        run: node tests/validate.js
+      - name: Validate IAP 2015 reference tables
+        run: node tests/validate_iap.js

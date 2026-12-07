@@ -456,7 +456,8 @@
   function renderVelocity(p) {
     const box = $('velocity');
     if (!p || p.ageDays / 365.25 < 5 || p.ageDays / 365.25 > 18) { box.hidden = true; return; }
-    const points = visits.filter(v => v.sex === p.sex && v.lenhei > 0 && v.ageDays > 0).concat(p.lenhei > 0 ? [{ ...p, now: true }] : []).sort((a,b) => a.ageDays-b.ageDays);
+    if (p.measured !== 'h') { box.innerHTML = '<h4>Height velocity</h4><p>Use standing height measured with a stadiometer for school-age height-velocity assessment, then save the measurement.</p>'; box.hidden = false; return; }
+    const points = visits.filter(v => v.sex === p.sex && v.lenhei > 0 && v.ageDays > 0 && v.measured === 'h').concat(p.lenhei > 0 ? [{ ...p, now: true }] : []).sort((a,b) => a.ageDays-b.ageDays);
     const unique = points.filter((v,i) => i === 0 || v.date !== points[i-1].date || v.ageDays !== points[i-1].ageDays);
     if (unique.length < 2) { box.innerHTML = '<h4>Height velocity</h4><p>Save two accurate height measurements at least 6 months apart. For Indian children aged 5–17 years, compare calculated velocity with the IAP age- and sex-specific chart; below the 25th centile warrants clinical investigation.</p>'; box.hidden = false; return; }
     const last = unique[unique.length-1], prev = [...unique].reverse().find(v => v.ageDays < last.ageDays && last.ageDays-v.ageDays >= 182);

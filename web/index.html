@@ -199,6 +199,15 @@
     </section>
   </div>
 
+  <section class="notes reveal" aria-label="Clinical assessment guidance">
+    <div><h3>Reference selection</h3><p><strong>Birth to under 5 years:</strong> WHO Child Growth Standards 2006, the reference family recommended by IAP/ISPAE for this age group. This release calculates from WHO's official LMS tables; it does not claim to digitise a separately modified IAP LMS dataset. <strong>5–18 years:</strong> IAP 2015 is the default for Indian children, with WHO 2007 available as an alternative. The selected reference is named on screen and in copied summaries.</p></div>
+    <div><h3>When to review growth</h3><p>ISPAE CARE (2026) describes monitoring at vaccination visits in the first 2 years (0, 6, 10 and 14 weeks; 6, 9, 15 and 18 months), every 6 months from 2–5 years, every 6 months from 5–9 years, and annually thereafter. Use local clinical protocols and individual risk to determine visit timing.</p></div>
+    <div><h3>Clinical screening thresholds</h3><p>Height-for-age below −2 SD (approximately the 3rd centile) warrants assessment; below −3 SD is a more marked deficit. For children 6 months–5 years, weight-for-length/height below −2 SD indicates wasting and below −3 SD indicates severe wasting. In Indian children 5–18 years, IAP BMI interpretation uses adult-equivalent 23 and 27 cut-offs, not a universal 85th-percentile rule. These are prompts for clinical review, not diagnoses.</p></div>
+    <div><h3>Trajectory matters</h3><p>ISPAE CARE highlights downward or upward crossing of two major percentile lines as a reason to investigate growth trajectory (over 6 months below 5 years; over 12 months above 5 years). Compare serial measurements taken with consistent technique. PediGrowth plots saved visits but does not automatically diagnose percentile-line crossing.</p></div>
+    <div><h3>Additional Indian references</h3><p>IAP also publishes extended BMI and waist-circumference charts. They are not calculated in this release because validated, machine-readable reference datasets have not yet been integrated. Do not infer waist or obesity categories from the current BMI result alone.</p></div>
+    <div><h3>Source documents</h3><p><a href="https://ispae-jped.com/growth-assessment-including-growth-charts/">ISPAE CARE 2026: Growth assessment including growth charts</a> · <a href="https://www.iapindia.org/IAP-GROWTH-CHARTS/">IAP official growth charts</a> · <a href="https://ispae.org.in/wp-content/uploads/2023/12/IAP-guidelines_Obesity.pdf">IAP obesity guidelines 2023</a> · <a href="https://www.who.int/tools/child-growth-standards">WHO Child Growth Standards</a> · <a href="https://www.who.int/tools/growth-reference-data-for-5to19-years">WHO 5–19 years reference</a></p></div>
+  </section>
+
   <section class="notes reveal" aria-label="Method">
     <div><h3>Exactly WHO’s method</h3><p>Uses WHO’s official LMS tables and the same rules as WHO’s Anthro software: restricted z-scores beyond ±3 SD for weight-based indicators, ±0.7 cm length and height standardisation, and interpolation between table rows. Checked against WHO’s 2,101 published reference z-scores with zero differences.</p></div>
     <div><h3>WHO cut-offs</h3><p>Under 5: stunting and wasting below −2 SD (severe below −3); for weight-for-length and BMI, above +1 is a possible risk of overweight, above +2 overweight and above +3 obese. Ages 5 to 19: BMI-for-age above +1 SD is overweight and above +2 SD obesity.</p></div>
@@ -235,6 +244,13 @@
   const assessAny = p => (ref === 'iap' && iapEligible(p) ? IAP.assess(I, p) : Growth.assess(W, p));
   const interpretAny = (k, r, a) => (a.band === 'iap' ? IAP.interpret(k, r) : Growth.interpret(k, r.z, a.band));
   const pctAny = r => (r.pct !== undefined ? r.pct : Growth.pct(r.z));
+  // Explicitly identify the dataset and its intended clinical use on every report.
+  function referenceLabel(a) {
+    if (a.band === 'iap') return 'IAP 2015 (Indian children, 5–18 years)';
+    if (a.band === 'standards') return 'WHO Child Growth Standards 2006 (IAP-recommended reference family below 5 years)';
+    if (a.band === 'reference') return 'WHO Growth Reference 2007 (5–19 years; alternative to IAP for Indian children)';
+    return 'Adult assessment required (paediatric references end at 19 years)';
+  }
   document.addEventListener('change', e => { if (e.target.name === 'ref') { ref = e.target.value; try { localStorage.setItem('pedigrowth.ref', ref); } catch (x) {} lastKey = ''; update(); } });
 
   $('useage').onclick = () => { ageMode = ageMode === 'dob' ? 'age' : 'dob'; $('agefields').hidden = ageMode !== 'age'; $('useage').textContent = ageMode === 'age' ? 'use date of birth instead' : 'enter age instead'; update(); };
@@ -274,7 +290,7 @@
     const a = assessAny(p);
     let line = `Age ${fmtAge(p.chrono)}`;
     if (p.corrected) line += ` · corrected ${fmtAge(p.ageDays)} (born at ${num('ga')} weeks)`;
-    line += a.band === 'iap' ? ' · IAP 2015 growth charts for Indian children' : a.band === 'standards' ? ' · WHO Child Growth Standards' : a.band === 'reference' ? ' · WHO Growth Reference 2007' : ' · above 19 years: use adult BMI';
+    line += ' · Reference: ' + referenceLabel(a);
     if (a.lenheiStd && p.lenhei && Math.abs(a.lenheiStd - p.lenhei) > 0.01) line += ` · ${p.measured === 'h' ? 'height' : 'length'} standardised to ${a.lenheiStd.toFixed(1)} cm`;
     $('ageline').textContent = line;
     $('agebox').firstChild.textContent = ageMode === 'dob' ? (p ? `Age: ${fmtAge(p.chrono)}. Or ` : 'Enter date of birth, or ') : 'Using age. Or ';
@@ -440,7 +456,7 @@
   $('print').onclick = () => print();
   $('copy').onclick = () => {
     const p = current(); if (!p || !W) return toast('Enter age first');
-    const a = assessAny(p); const lines = [`Growth assessment (${a.band === 'iap' ? 'IAP 2015' : 'WHO'}), ${p.sex === 1 ? 'boy' : 'girl'}, age ${fmtAge(p.chrono)}${p.corrected ? `, corrected ${fmtAge(p.ageDays)}` : ''}`];
+    const a = assessAny(p); const lines = [`PediGrowth clinical measurement summary — ${referenceLabel(a)}`, `${p.sex === 1 ? 'Boy' : 'Girl'}, chronological age ${fmtAge(p.chrono)}${p.corrected ? `, corrected age ${fmtAge(p.ageDays)} (prematurity adjustment)` : ''}`, `Measurement date: ${p.date || 'not recorded'}`];
     if (p.weight) lines.push(`Weight ${p.weight} kg`); if (p.lenhei) lines.push(`${p.measured === 'h' ? 'Height' : 'Length'} ${p.lenhei} cm`); if (p.headc) lines.push(`Head circumference ${p.headc} cm`);
     Object.entries(a.results).forEach(([k, r]) => { const it = interpretAny(k, r, a); lines.push(`${k === 'wflh' ? (r.by === 'height' ? 'Weight-for-height' : 'Weight-for-length') : NAMES[k]}: ${a.band === 'iap' ? 'SDS' : 'z'} ${r.z > 0 ? '+' : ''}${r.z.toFixed(2)} (P${pctAny(r).toFixed(1)})${it ? ', ' + it.text.toLowerCase() : ''}`); });
     navigator.clipboard.writeText(lines.join('\n')).then(() => toast('Summary copied'), () => toast('Copy not available here'));
